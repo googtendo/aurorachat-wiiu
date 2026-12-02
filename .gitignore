@@ -82,3 +82,7 @@ _deps
 CMakeUserPresets.json
 .vscode/
 build/
+
+
+# loafs special make.sh
+make.sh

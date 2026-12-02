@@ -176,6 +176,7 @@ int main(int argc, char **argv)
 
     if (AutoLoginEnabled && LoadLogin(username, password) && !username.empty() && !password.empty()) {
         if (login_account(username.c_str(), password.c_str())) {
+            send(sock, "platform|WiiU|", strlen("platform|WiiU|"), 0);
             join_room("general");
             request_history("1024");
             request_motd();
