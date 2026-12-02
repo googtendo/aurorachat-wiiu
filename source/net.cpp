@@ -501,6 +501,7 @@ void TryReceive(int* sock, SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, 
                     std::string user = UrlDecode(parts[1]);
                     std::string message = UrlDecode(parts[2]);
                     std::string timestamp;
+                    std::string platform;
 
                     if (parts.size() >= 4 && !parts[3].empty())
                     {
@@ -522,12 +523,14 @@ void TryReceive(int* sock, SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, 
                             timestamp.clear();
                         }
                     }
+                    if (parts.size() >= 5 && !parts[4].empty())
+                        platform = UrlDecode(parts[4]);
 
                     bool isDiscord = user.find("[DISCORD]") != std::string::npos;
                     SDL_Texture* avatar = isDiscord ? discordAvatar : defaultAvatar;
                     SDL_Texture* drcAvatar = isDiscord ? drcDiscordAvatar : drcDefaultAvatar;
 
-                    AddChatLine(tvRenderer, drcRenderer, user, message, avatar, drcAvatar, fontSize, fontSize, textColor, textColor, tvMaxWidth, tvChatViewHeight, drcMaxWidth, drcChatViewHeight, timestamp);
+                    AddChatLine(tvRenderer, drcRenderer, user, message, avatar, drcAvatar, fontSize, fontSize, textColor, textColor, tvMaxWidth, tvChatViewHeight, drcMaxWidth, drcChatViewHeight, timestamp, platform);
 
                     if (expectingHistory) {
                         ScrollChatToBottom(tvChatViewHeight);

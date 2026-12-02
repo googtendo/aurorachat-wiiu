@@ -37,7 +37,7 @@ void ScrollChatToBottom(int tvChatViewHeight)
     chatPosY = ComputeBottomChatPosY(tvChatViewHeight);
 }
 
-void AddChatLine(SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, const std::string& username, const std::string& message, SDL_Texture* tvAvatar, SDL_Texture* drcAvatar, int nameFontSize, int messageFontSize, SDL_Color nameColor, SDL_Color messageColor, int tvMaxWidth, int tvChatViewHeight, int drcMaxWidth, int drcChatViewHeight, const std::string& timestamp)
+void AddChatLine(SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, const std::string& username, const std::string& message, SDL_Texture* tvAvatar, SDL_Texture* drcAvatar, int nameFontSize, int messageFontSize, SDL_Color nameColor, SDL_Color messageColor, int tvMaxWidth, int tvChatViewHeight, int drcMaxWidth, int drcChatViewHeight, const std::string& timestamp, const std::string& platform)
 {
     const int avatarSize = SF(128);
     const int avatarPadding = SF(8);
@@ -52,6 +52,7 @@ void AddChatLine(SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, const std:
     line.username = username;
     line.message = message;
     line.timestamp = timestamp;
+    line.platform = platform;
     line.avatarTexture = tvAvatar;
     line.drcAvatarTexture = drcAvatar;
 
@@ -66,6 +67,13 @@ void AddChatLine(SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, const std:
     if (!timestamp.empty())
         line.timestampTexture = DrawTextToTexture(tvRenderer, timestamp.c_str(), nameFontSize / 2, nameColor, tvWrapWidth, false);
 
+    line.platformTexture = nullptr;
+    if (!platform.empty())
+    {
+        std::string platformText = "(" + platform + ")";
+        line.platformTexture = DrawTextToTexture(tvRenderer, platformText.c_str(), nameFontSize, nameColor, tvWrapWidth, true);
+    }
+
     line.messageTexture = DrawTextToTexture(tvRenderer, message.c_str(), messageFontSize, messageColor, tvWrapWidth, false);
 
     // DRC textures
@@ -79,9 +87,17 @@ void AddChatLine(SDL_Renderer* tvRenderer, SDL_Renderer* drcRenderer, const std:
     if (!timestamp.empty())
         line.drcTimestampTexture = DrawTextToTexture(drcRenderer, timestamp.c_str(), drcFontSize / 2, nameColor, drcWrapWidth, false);
 
+    line.drcPlatformTexture = nullptr;
+
+    if (!platform.empty())
+    {
+        std::string platformText = "(" + platform + ")";
+        line.drcPlatformTexture = DrawTextToTexture(drcRenderer, platformText.c_str(), drcFontSize, nameColor, drcWrapWidth, true);
+    }
+
     line.drcMessageTexture = DrawTextToTexture(drcRenderer, message.c_str(), drcFontSize, messageColor, drcWrapWidth, false);
 
-    if (!line.nameTexture || !line.messageTexture || !line.drcNameTexture || !line.drcMessageTexture || (!timestamp.empty() && (!line.timestampTexture || !line.drcTimestampTexture)))
+    if (!line.nameTexture || !line.messageTexture || !line.drcNameTexture || !line.drcMessageTexture || (!timestamp.empty() && (!line.timestampTexture || !line.drcTimestampTexture)) || (!platform.empty() && (!line.platformTexture || !line.drcPlatformTexture)))
         return;
 
     int w, h;
@@ -131,6 +147,23 @@ void DrawChatBuffer(SDL_Renderer* renderer, int x, int y)
         SDL_Rect nameRect = { textStartX, drawY, w, h };
         SDL_RenderCopy(renderer, line.nameTexture, nullptr, &nameRect);
 
+        // draw platform beside username
+        int platformW = 0, platformH = 0;
+
+        if (line.platformTexture)
+        {
+            SDL_QueryTexture(line.platformTexture, nullptr, nullptr, &platformW, &platformH);
+
+            SDL_Rect platformRect = {
+                textStartX + w + SF(8),
+                drawY + (h - platformH) / 2,
+                platformW,
+                platformH
+            };
+
+            SDL_RenderCopy(renderer, line.platformTexture, nullptr, &platformRect);
+        }
+
         // Draw timestamp beside username
         if (line.timestampTexture)
         {
@@ -141,7 +174,7 @@ void DrawChatBuffer(SDL_Renderer* renderer, int x, int y)
             const int timestampPadding = SF(16);
 
             int timestampY = drawY + (h - timestampH) / 2 - SF(10);
-            SDL_Rect timestampRect = { textStartX + w + timestampPadding, timestampY, timestampW, timestampH };
+            SDL_Rect timestampRect = { textStartX + w + (line.platformTexture ? platformW + timestampPadding : timestampPadding), timestampY, timestampW, timestampH };
 
             SDL_RenderCopy(renderer, line.timestampTexture, nullptr, &timestampRect);
         }
@@ -207,6 +240,18 @@ void DrawLatestMessagesDRC(SDL_Renderer* renderer, int x, int topY, int bottomY)
         SDL_Rect nameRect = { textStartX, drawY, w, h };
         SDL_RenderCopy(renderer, line.drcNameTexture, nullptr, &nameRect);
 
+        // draw platform beside username
+        int platformW = 0, platformH = 0;
+
+        if (line.drcPlatformTexture)
+        {
+            SDL_QueryTexture(line.drcPlatformTexture, nullptr, nullptr, &platformW, &platformH);
+
+            SDL_Rect platformRect = { textStartX + w + 4, drawY + (h - platformH) / 2, platformW, platformH };
+
+            SDL_RenderCopy(renderer, line.drcPlatformTexture, nullptr, &platformRect);
+        }
+
         // Draw timestamp beside username
         if (line.drcTimestampTexture)
         {
@@ -217,7 +262,7 @@ void DrawLatestMessagesDRC(SDL_Renderer* renderer, int x, int topY, int bottomY)
             const int timestampPadding = 8;
 
             int timestampY = drawY + (h - timestampH) / 2 - 3;
-            SDL_Rect timestampRect = { textStartX + w + timestampPadding, timestampY, timestampW, timestampH };
+            SDL_Rect timestampRect = { textStartX + w + (line.drcPlatformTexture ? platformW + timestampPadding : timestampPadding), timestampY, timestampW, timestampH };
 
             SDL_RenderCopy(renderer, line.drcTimestampTexture, nullptr, &timestampRect);
         }

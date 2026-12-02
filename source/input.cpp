@@ -218,6 +218,8 @@ void handle_button_down(const SDL_ControllerButtonEvent& e)
                             break;
                         }
 
+                        send(sock, "platform|WiiU|", strlen("platform|WiiU|"), 0);
+
                         SaveLogin(username.c_str(), password.c_str());
                         join_room("general");
                         request_rules();
